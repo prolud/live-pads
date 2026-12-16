@@ -76,7 +76,7 @@ function ChannelStrip({ fadeSeconds, onFadeSecondsChange, tone, onToneChange, vo
 
 function CompactMixer({ fadeSeconds, onFadeSecondsChange, tone, onToneChange, volume, onVolumeChange, getAnalysers }: MixerPanelProps) {
   return (
-    <section className="panel grid shrink-0 grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 rounded-2xl p-3 sm:p-4">
+    <section className="panel grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-2xl p-3 sm:p-4">
       <div className="row-span-3 flex flex-col items-center gap-1">
         <ToneKnob value={tone} onChange={onToneChange} size={64} />
         <span className="font-mono text-[10px] tracking-wider text-muted-foreground uppercase">Tone</span>
@@ -109,7 +109,7 @@ function Section({ label, readout, className, children }: { label: string; reado
 
 function CompactRow({ label, readout, children }: { label: string; readout?: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[2.25rem_1fr_3.75rem] items-center gap-3">
+    <div className="grid grid-cols-[2.25rem_minmax(0,1fr)_3.75rem] items-center gap-3">
       <span className="font-mono text-[10px] tracking-wider text-muted-foreground uppercase">{label}</span>
       {children}
       <span className="text-right font-mono text-xs text-foreground/90 tabular-nums">{readout}</span>

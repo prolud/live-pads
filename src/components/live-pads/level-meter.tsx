@@ -116,7 +116,9 @@ export function LevelMeter({ getAnalysers, orientation, className }: LevelMeterP
           clipped ? "bg-meter-high shadow-[0_0_8px_var(--meter-high)]" : "bg-white/10",
         )}
       />
-      <canvas ref={canvasRef} aria-hidden className="min-h-0 min-w-0 flex-1 self-stretch" />
+      <div className="relative min-h-0 min-w-0 flex-1 self-stretch">
+        <canvas ref={canvasRef} aria-hidden className="absolute inset-0 size-full" />
+      </div>
     </div>
   );
 }
