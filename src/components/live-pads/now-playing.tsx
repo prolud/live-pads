@@ -32,7 +32,7 @@ export function NowPlaying({ snapshot, onStop }: NowPlayingProps) {
           : "Stopped";
 
   return (
-    <section className="glass flex shrink-0 items-center gap-3 rounded-2xl p-2.5 sm:gap-4 sm:p-3">
+    <section className="panel flex shrink-0 items-center gap-3 rounded-2xl p-2.5 sm:gap-4 sm:p-3">
       <div className="well flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2 sm:px-4 sm:py-2.5">
         <span
           className={cn(

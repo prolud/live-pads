@@ -24,7 +24,7 @@ export function AppHeader({ wakeLock }: { wakeLock: WakeLockStatus }) {
   return (
     <header className="flex shrink-0 items-center justify-between gap-3">
       <div className="flex items-center gap-2.5">
-        <span className="glass flex size-9 items-center justify-center rounded-xl">
+        <span className="panel flex size-9 items-center justify-center rounded-xl">
           <AudioWaveform className="size-5 text-signal" />
         </span>
         <div className="leading-tight">
@@ -39,7 +39,7 @@ export function AppHeader({ wakeLock }: { wakeLock: WakeLockStatus }) {
             render={
               <span
                 className={cn(
-                  "glass flex h-8 items-center gap-1.5 rounded-full px-3 font-mono text-[10px] tracking-wider uppercase",
+                  "panel flex h-8 items-center gap-1.5 rounded-lg px-3 font-mono text-[10px] tracking-wider uppercase",
                   info.ok ? "text-meter-low" : "text-warning",
                 )}
               />

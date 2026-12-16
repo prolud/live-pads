@@ -94,7 +94,7 @@ export function LivePads() {
               <PadGrid pack={selectedPack} snapshot={snapshot} onPadPress={handlePadPress} />
             </>
           ) : (
-            <div className="glass flex flex-1 items-center justify-center rounded-2xl p-6 text-center text-sm text-muted-foreground">
+            <div className="panel flex flex-1 items-center justify-center rounded-2xl p-6 text-center text-sm text-muted-foreground">
               No pads yet. Add WAV files to the repository as pads/&lt;PACK&gt;/&lt;KEY&gt;.wav.
             </div>
           )}

@@ -37,7 +37,7 @@ export function PackSelector({ packs, selectedPackId, playingPackIds, offline, o
               className={cn(
                 "flex h-10 shrink-0 items-center gap-2 rounded-xl border px-3.5 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring",
                 isSelected
-                  ? "border-white/15 bg-white/12 text-foreground shadow-[inset_0_1px_0_oklch(1_0_0/8%)]"
+                  ? "border-white/15 bg-white/12 text-foreground"
                   : "border-transparent text-muted-foreground hover:bg-white/5 hover:text-foreground",
               )}
             >

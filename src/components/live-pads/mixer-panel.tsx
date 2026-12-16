@@ -42,7 +42,7 @@ export function MixerPanel(props: MixerPanelProps) {
 
 function ChannelStrip({ fadeSeconds, onFadeSecondsChange, tone, onToneChange, volume, onVolumeChange, getAnalysers }: MixerPanelProps) {
   return (
-    <aside className="glass flex w-72 shrink-0 flex-col gap-6 rounded-2xl p-5">
+    <aside className="panel flex w-72 shrink-0 flex-col gap-6 rounded-2xl p-5">
       <Section label="Fade" readout={formatSeconds(fadeSeconds)}>
         <FadeSlider value={fadeSeconds} onChange={onFadeSecondsChange} />
         <div className="mt-2 flex justify-between font-mono text-[10px] text-muted-foreground">
@@ -76,7 +76,7 @@ function ChannelStrip({ fadeSeconds, onFadeSecondsChange, tone, onToneChange, vo
 
 function CompactMixer({ fadeSeconds, onFadeSecondsChange, tone, onToneChange, volume, onVolumeChange, getAnalysers }: MixerPanelProps) {
   return (
-    <section className="glass grid shrink-0 grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 rounded-2xl p-3 sm:p-4">
+    <section className="panel grid shrink-0 grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 rounded-2xl p-3 sm:p-4">
       <div className="row-span-3 flex flex-col items-center gap-1">
         <ToneKnob value={tone} onChange={onToneChange} size={64} />
         <span className="font-mono text-[10px] tracking-wider text-muted-foreground uppercase">Tone</span>

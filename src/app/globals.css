@@ -30,19 +30,19 @@
   --color-meter-mid: var(--meter-mid);
   --color-meter-high: var(--meter-high);
   --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  --radius-md: var(--radius);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xl: var(--radius);
+  --radius-2xl: var(--radius);
+  --radius-3xl: var(--radius);
+  --radius-4xl: var(--radius);
 }
 
 :root {
   color-scheme: dark;
   --background: #37373a;
   --foreground: oklch(0.95 0.005 280);
-  --card: oklch(1 0 0 / 4.5%);
+  --card: #3f3f43;
   --card-foreground: var(--foreground);
   --popover: #3a3c49;
   --popover-foreground: var(--foreground);
@@ -63,7 +63,7 @@
   --meter-low: oklch(0.78 0.15 150);
   --meter-mid: oklch(0.86 0.15 95);
   --meter-high: oklch(0.68 0.2 25);
-  --radius: 0.75rem;
+  --radius: 8px;
 }
 
 @layer base {
@@ -88,10 +88,6 @@
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
     background-color: var(--background);
-    background-image:
-      radial-gradient(60rem 40rem at 10% -10%, oklch(0.82 0.1 210 / 9%), transparent 60%),
-      radial-gradient(50rem 40rem at 110% 110%, oklch(0.7 0.1 290 / 8%), transparent 60%);
-    background-attachment: fixed;
   }
 
   button:not(:disabled),
@@ -100,14 +96,9 @@
   }
 }
 
-@utility glass {
-  background-color: oklch(1 0 0 / 4.5%);
-  border: 1px solid oklch(1 0 0 / 8%);
-  box-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 6%),
-    0 12px 32px -16px oklch(0 0 0 / 55%);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
+@utility panel {
+  background-color: #3f3f43;
+  border: 1px solid oklch(1 0 0 / 7%);
 }
 
 @utility well {

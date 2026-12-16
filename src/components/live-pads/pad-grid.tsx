@@ -59,9 +59,9 @@ function PadButton({ pad, status, voice, onPress }: { pad: Pad; status: PadStatu
       aria-pressed={live}
       aria-label={`${pad.key}${STATUS_LABELS[status] ? `, ${STATUS_LABELS[status]}` : ""}`}
       className={cn(
-        "glass group relative flex min-h-20 flex-col justify-between overflow-hidden rounded-2xl p-3 text-left transition-[background-color,border-color,box-shadow,transform] duration-200 outline-none select-none focus-visible:ring-3 focus-visible:ring-ring active:scale-[0.98] sm:p-4",
+        "panel group relative flex min-h-20 flex-col justify-between overflow-hidden rounded-2xl p-3 text-left transition-[background-color,border-color,box-shadow,transform] duration-200 outline-none select-none focus-visible:ring-3 focus-visible:ring-ring active:scale-[0.98] sm:p-4",
         isSharp(pad.key) && "bg-black/10",
-        live && "border-signal/55 bg-signal/12 shadow-[0_0_28px_-8px_var(--signal),inset_0_1px_0_oklch(1_0_0/10%)]",
+        live && "border-signal/55 bg-signal/12 shadow-[0_0_28px_-8px_var(--signal)]",
         status === "fading-out" && "border-signal/25",
         status === "loading" && "border-warning/45",
       )}
