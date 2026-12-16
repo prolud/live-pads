@@ -17,7 +17,7 @@ const DEFAULT_FADE_SECONDS = 6;
 const DEFAULT_VOLUME = 0.85;
 
 /**
- * The pad player screen: header, now playing display, pack tabs, pad grid and mixer.
+ * The pad player screen: header, now playing display, pack selector, pad grid and mixer.
  */
 export function LivePads() {
   const [engine] = useState(() => new PadEngine());

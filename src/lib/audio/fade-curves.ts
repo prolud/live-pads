@@ -17,12 +17,8 @@ export function fadeInCurve(): Float32Array<ArrayBuffer> {
 }
 
 /**
- * Equal-power fade-out curve from `startLevel` to silence, for `AudioParam.setValueCurveAtTime`.
- * @param startLevel Gain the fade starts from, so a fade-out can begin in the middle of a fade-in.
+ * Equal-power fade-out curve from full level to silence, for `AudioParam.setValueCurveAtTime`.
  */
-export function fadeOutCurve(startLevel = 1): Float32Array<ArrayBuffer> {
-  return Float32Array.from(
-    { length: CURVE_POINTS },
-    (_, index) => startLevel * fadeInLevel(1 - index / (CURVE_POINTS - 1)),
-  );
+export function fadeOutCurve(): Float32Array<ArrayBuffer> {
+  return Float32Array.from({ length: CURVE_POINTS }, (_, index) => fadeInLevel(1 - index / (CURVE_POINTS - 1)));
 }

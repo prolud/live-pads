@@ -1,10 +1,13 @@
 "use client";
 
-import { CloudCheck, CloudDownload, LoaderCircle, RefreshCw } from "lucide-react";
+import { useState } from "react";
+import { ChevronRight, CloudCheck, CloudDownload, LoaderCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { PackOfflineState } from "@/hooks/use-offline-packs";
 import type { Pack } from "@/lib/pads";
 import { cn } from "@/lib/utils";
+import { PackCover } from "./pack-cover";
 
 type PackSelectorProps = {
   packs: Pack[];
@@ -16,43 +19,115 @@ type PackSelectorProps = {
   onRemove: (pack: Pack) => void;
 };
 
+const BYTES_PER_MEGABYTE = 1_000_000;
+
 /**
- * Row of pack tabs, followed by the offline button of the selected pack.
+ * Button showing the selected pack. It opens the pad library, a screen listing every pack, where
+ * the user picks another pack or saves packs to the device for offline use.
  */
 export function PackSelector({ packs, selectedPackId, playingPackIds, offline, onSelect, onDownload, onRemove }: PackSelectorProps) {
-  const selected = packs.find((pack) => pack.id === selectedPackId);
+  const [open, setOpen] = useState(false);
+  const selected = packs.find((pack) => pack.id === selectedPackId) ?? packs[0];
 
   return (
-    <div className="flex shrink-0 items-center gap-2">
-      <div role="tablist" aria-label="Packs" className="flex min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none]">
-        {packs.map((pack) => {
-          const isSelected = pack.id === selectedPackId;
-          return (
-            <button
-              key={pack.id}
-              type="button"
-              role="tab"
-              aria-selected={isSelected}
-              onClick={() => onSelect(pack.id)}
-              className={cn(
-                "flex h-10 shrink-0 items-center gap-2 rounded-xl border px-3.5 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring",
-                isSelected
-                  ? "border-white/15 bg-white/12 text-foreground"
-                  : "border-transparent text-muted-foreground hover:bg-white/5 hover:text-foreground",
-              )}
-            >
-              {playingPackIds.includes(pack.id) && <span className="size-1.5 rounded-full bg-signal shadow-[0_0_6px_var(--signal)]" />}
-              {pack.name}
-              {offline[pack.id]?.status === "complete" && <CloudCheck aria-label="Available offline" className="size-3.5 text-signal/80" />}
-            </button>
-          );
-        })}
-      </div>
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger
+        render={
+          <button
+            type="button"
+            className="panel flex h-14 w-full shrink-0 items-center gap-3 rounded-lg px-2 text-left transition-colors outline-none hover:bg-[#45454a] focus-visible:ring-3 focus-visible:ring-ring"
+          />
+        }
+      >
+        <PackCover pack={selected} size={40} className="size-10" />
+        <div className="min-w-0 flex-1">
+          <p className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground uppercase">Pack</p>
+          <p className="flex items-center gap-1.5 truncate text-sm font-medium">
+            {selected.name}
+            {offline[selected.id]?.status === "complete" && <CloudCheck aria-label="Available offline" className="size-3.5 shrink-0 text-signal/80" />}
+          </p>
+        </div>
+        <span className="flex shrink-0 items-center gap-1 pr-1 text-xs text-muted-foreground">
+          {packs.length} {packs.length === 1 ? "pack" : "packs"}
+          <ChevronRight className="size-4" />
+        </span>
+      </SheetTrigger>
 
-      {selected && (
-        <OfflineButton pack={selected} state={offline[selected.id]} onDownload={onDownload} onRemove={onRemove} />
+      <SheetContent side="right" className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
+        <SheetHeader className="border-b px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-4">
+          <SheetTitle>Pad library</SheetTitle>
+          <SheetDescription>Pick a pack to play, or save it to this device to play it offline.</SheetDescription>
+        </SheetHeader>
+        <ul className="flex-1 space-y-2 overflow-y-auto p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+          {packs.map((pack) => (
+            <PackRow
+              key={pack.id}
+              pack={pack}
+              selected={pack.id === selected.id}
+              playing={playingPackIds.includes(pack.id)}
+              offline={offline[pack.id]}
+              onSelect={() => {
+                onSelect(pack.id);
+                setOpen(false);
+              }}
+              onDownload={onDownload}
+              onRemove={onRemove}
+            />
+          ))}
+        </ul>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function PackRow({
+  pack,
+  selected,
+  playing,
+  offline,
+  onSelect,
+  onDownload,
+  onRemove,
+}: {
+  pack: Pack;
+  selected: boolean;
+  playing: boolean;
+  offline?: PackOfflineState;
+  onSelect: () => void;
+  onDownload: (pack: Pack) => void;
+  onRemove: (pack: Pack) => void;
+}) {
+  const megabytes = pack.pads.reduce((total, pad) => total + pad.size, 0) / BYTES_PER_MEGABYTE;
+
+  return (
+    <li
+      className={cn(
+        "flex items-center gap-2 rounded-lg border p-2",
+        selected ? "border-signal/40 bg-signal/8" : "border-white/8 bg-white/[0.03]",
       )}
-    </div>
+    >
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-current={selected}
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring"
+      >
+        <PackCover pack={pack} size={56} className="size-14 rounded-md" />
+        <div className="min-w-0">
+          <p className="truncate font-medium text-foreground">{pack.name}</p>
+          <p className="font-mono text-[11px] text-muted-foreground tabular-nums">
+            {pack.pads.length} keys · {megabytes.toFixed(0)} MB
+          </p>
+          {(playing || selected) && (
+            <p className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] tracking-wider text-signal uppercase">
+              {playing && <span className="size-1.5 rounded-full bg-signal shadow-[0_0_6px_var(--signal)]" />}
+              {playing ? "Playing" : "Selected"}
+            </p>
+          )}
+        </div>
+      </button>
+      <OfflineButton pack={pack} state={offline} onDownload={onDownload} onRemove={onRemove} />
+    </li>
   );
 }
 
@@ -69,7 +144,7 @@ function OfflineButton({
 }) {
   if (!state || state.status === "unsupported") return null;
 
-  const className = "h-10 shrink-0 gap-2 rounded-xl border border-white/10 px-3";
+  const className = "h-10 shrink-0 gap-2 rounded-lg border border-white/10 px-3";
 
   if (state.downloaded !== undefined) {
     return (

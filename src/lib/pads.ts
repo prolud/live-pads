@@ -10,6 +10,7 @@ export type Pad = {
 export type Pack = {
   id: string;
   name: string;
+  cover?: string;
   pads: Pad[];
 };
 

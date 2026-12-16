@@ -13,10 +13,9 @@ const DISPOSE_MARGIN_MS = 200;
  * timers or automation involved, even with the screen locked.
  */
 export class LoopVoice {
-  private readonly output: GainNode;
   private readonly source: AudioBufferSourceNode;
-  private fadeInStart = 0;
-  private fadeInSeconds = 0;
+  private readonly fadeInGain: GainNode;
+  private readonly fadeOutGain: GainNode;
   private stopping = false;
 
   /**
@@ -38,8 +37,9 @@ export class LoopVoice {
       loopStart: crossfadeLength / buffer.sampleRate,
       loopEnd: buffer.length / buffer.sampleRate,
     });
-    this.output = new GainNode(context, { gain: 0 });
-    this.source.connect(this.output).connect(destination);
+    this.fadeInGain = new GainNode(context, { gain: 0 });
+    this.fadeOutGain = new GainNode(context, { gain: 1 });
+    this.source.connect(this.fadeInGain).connect(this.fadeOutGain).connect(destination);
   }
 
   /**
@@ -47,29 +47,27 @@ export class LoopVoice {
    */
   start(fadeSeconds: number) {
     const startTime = this.context.currentTime + START_DELAY_SECONDS;
-    this.fadeInStart = startTime;
-    this.fadeInSeconds = fadeSeconds;
-    this.output.gain.setValueCurveAtTime(fadeInCurve(), startTime, fadeSeconds);
+    this.fadeInGain.gain.setValueCurveAtTime(fadeInCurve(), startTime, fadeSeconds);
     this.source.start(startTime);
   }
 
   /**
    * Fades the voice to silence over `fadeSeconds` and then releases its audio nodes.
+   * The fade-out runs on its own gain node, so it can start while the fade-in is still running
+   * without cancelling it, which some browsers do not allow.
    * @param onEnded Called once the voice has been released.
    */
   fadeOut(fadeSeconds: number, onEnded: () => void) {
     if (this.stopping) return;
     this.stopping = true;
 
-    const now = this.context.currentTime;
-    const level = fadeInLevel((now - this.fadeInStart) / this.fadeInSeconds);
-    this.output.gain.cancelScheduledValues(now);
-    this.output.gain.setValueCurveAtTime(fadeOutCurve(level), now, fadeSeconds);
+    this.fadeOutGain.gain.setValueCurveAtTime(fadeOutCurve(), this.context.currentTime, fadeSeconds);
 
     window.setTimeout(() => {
       this.source.stop();
       this.source.disconnect();
-      this.output.disconnect();
+      this.fadeInGain.disconnect();
+      this.fadeOutGain.disconnect();
       onEnded();
     }, fadeSeconds * 1000 + DISPOSE_MARGIN_MS);
   }

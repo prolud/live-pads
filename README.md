@@ -4,22 +4,23 @@ Player de pads para tocar ao vivo. Publicado em <https://prolud.github.io/live-p
 
 ## Adicionando pads
 
-Cada pack é uma pasta dentro de `pads/`, e cada arquivo tem o nome do tom:
+Cada pack é uma pasta dentro de `pads/`, e cada arquivo (WAV ou MP3) tem o nome do tom:
 
 ```
 pads/
-├── SHIMMER/
-│   ├── A.wav
-│   └── C#.wav
+├── Reawaken Foundations/
+│   ├── A.mp3
+│   └── C#.mp3
 └── WARM/
     └── D.wav
 ```
 
-* Tons aceitos: `C`, `C#`, `D`, `D#`, `E`, `F`, `F#`, `G`, `G#`, `A`, `A#`, `B`. Um arquivo com outro nome (por exemplo `Db.wav`) faz o build falhar, com uma mensagem dizendo qual arquivo corrigir.
+* Tons aceitos: `C`, `C#`, `D`, `D#`, `E`, `F`, `F#`, `G`, `G#`, `A`, `A#`, `B`. Um arquivo com outro nome (por exemplo `Db.mp3`) faz o build falhar, com uma mensagem dizendo qual arquivo corrigir.
 * Um pack não precisa ter todos os tons. Os que faltam aparecem desativados.
 * O nome da pasta é o nome que aparece no app.
+* Uma imagem `_cover.jpg` (ou `.png`/`.webp`) na pasta vira a capa do pack. Outros arquivos são ignorados.
 
-No build, cada WAV é convertido para AAC 256 kbps (bem menor, sem diferença audível em pads). Os WAV ficam só no repositório.
+No build, cada arquivo é convertido para AAC 256 kbps. A conversão descarta os primeiros 15 segundos, onde fica o fade de entrada que alguns pads trazem gravado, e usa os 3 minutos seguintes. O app aplica o próprio fade de entrada e repete esse trecho em loop sem emenda, então o fade de saída gravado no fim do arquivo também não entra. Arquivos com menos de 3 minutos e 15 segundos também funcionam, mas o trecho em loop fica mais curto.
 
 ## Publicação
 

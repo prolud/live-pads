@@ -22,6 +22,7 @@ const DRAG_PIXELS_FOR_FULL_RANGE = 180;
 const DOUBLE_TAP_MS = 300;
 const CENTER = 50;
 const RADIUS = 38;
+const COORDINATE_PRECISION = 1000;
 
 /**
  * Rotary control in the style of a mixing console. Drag up or right to increase, down or left to
@@ -116,7 +117,11 @@ export function Knob({ value, min, max, defaultValue, step, label, valueText, on
 
 function pointAt(angle: number) {
   const radians = ((angle - 90) * Math.PI) / 180;
-  return { x: CENTER + RADIUS * Math.cos(radians), y: CENTER + RADIUS * Math.sin(radians) };
+  return { x: roundCoordinate(CENTER + RADIUS * Math.cos(radians)), y: roundCoordinate(CENTER + RADIUS * Math.sin(radians)) };
+}
+
+function roundCoordinate(value: number) {
+  return Math.round(value * COORDINATE_PRECISION) / COORDINATE_PRECISION;
 }
 
 function arcPath(fromAngle: number, toAngle: number) {

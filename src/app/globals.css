@@ -40,7 +40,7 @@
 
 :root {
   color-scheme: dark;
-  --background: #37373a;
+  --background: #323233;
   --foreground: oklch(0.95 0.005 280);
   --card: #3f3f43;
   --card-foreground: var(--foreground);
