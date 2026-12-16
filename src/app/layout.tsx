@@ -15,6 +15,8 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const TOAST_OFFSET = { top: "var(--content-top)" };
+
 export const metadata: Metadata = {
   title: "Live Pads",
   description: "Ambient pad player for live performance.",
@@ -47,7 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
       <body>
         <TooltipProvider delay={400}>{children}</TooltipProvider>
-        <Toaster position="top-center" />
+        <Toaster position="top-center" offset={TOAST_OFFSET} mobileOffset={TOAST_OFFSET} />
       </body>
     </html>
   );

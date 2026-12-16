@@ -64,6 +64,7 @@
   --meter-mid: oklch(0.86 0.15 95);
   --meter-high: oklch(0.68 0.2 25);
   --radius: 8px;
+  --content-top: calc(env(safe-area-inset-top) + 1.5rem);
 }
 
 @layer base {

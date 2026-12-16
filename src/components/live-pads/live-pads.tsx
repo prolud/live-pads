@@ -91,7 +91,7 @@ export function LivePads() {
     .filter((packId): packId is string => packId !== undefined);
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[1400px] flex-col gap-3 px-[max(1rem,env(safe-area-inset-left))] pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:gap-4 lg:px-6 lg:py-5">
+    <main className="mx-auto flex min-h-dvh max-w-[1400px] flex-col gap-3 px-[max(1rem,env(safe-area-inset-left))] pt-(--content-top) pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:gap-4 lg:px-6 lg:py-5">
       <AppHeader wakeLock={wakeLock} />
 
       <div className="flex flex-1 flex-col gap-3 sm:gap-4 lg:flex-row">
