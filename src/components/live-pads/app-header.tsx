@@ -4,6 +4,7 @@ import { AudioWaveform, Sun, TriangleAlert } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { WakeLockStatus } from "@/hooks/use-wake-lock";
 import { cn } from "@/lib/utils";
+import { InstallButton } from "./install-button";
 
 const WAKE_LOCK_INFO: Record<Exclude<WakeLockStatus, "pending">, { label: string; detail: string; ok: boolean }> = {
   active: { label: "Screen on", detail: "The screen will not turn off while the app is open.", ok: true },
@@ -16,7 +17,7 @@ const WAKE_LOCK_INFO: Record<Exclude<WakeLockStatus, "pending">, { label: string
 };
 
 /**
- * Top bar with the app name and the screen wake lock indicator.
+ * Top bar with the app name, the install button (only in a browser tab) and the screen wake lock indicator.
  */
 export function AppHeader({ wakeLock }: { wakeLock: WakeLockStatus }) {
   const info = wakeLock === "pending" ? null : WAKE_LOCK_INFO[wakeLock];
@@ -33,24 +34,27 @@ export function AppHeader({ wakeLock }: { wakeLock: WakeLockStatus }) {
         </div>
       </div>
 
-      {info && (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <span
-                className={cn(
-                  "panel flex h-8 items-center gap-1.5 rounded-lg px-3 font-mono text-[10px] tracking-wider uppercase",
-                  info.ok ? "text-meter-low" : "text-warning",
-                )}
-              />
-            }
-          >
-            {info.ok ? <Sun className="size-3.5" /> : <TriangleAlert className="size-3.5" />}
-            <span className="hidden sm:inline">{info.label}</span>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">{info.detail}</TooltipContent>
-        </Tooltip>
-      )}
+      <div className="flex items-center gap-2">
+        <InstallButton />
+        {info && (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <span
+                  className={cn(
+                    "panel flex h-8 items-center gap-1.5 rounded-lg px-3 font-mono text-[10px] tracking-wider uppercase",
+                    info.ok ? "text-meter-low" : "text-warning",
+                  )}
+                />
+              }
+            >
+              {info.ok ? <Sun className="size-3.5" /> : <TriangleAlert className="size-3.5" />}
+              <span className="hidden sm:inline">{info.label}</span>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">{info.detail}</TooltipContent>
+          </Tooltip>
+        )}
+      </div>
     </header>
   );
 }
