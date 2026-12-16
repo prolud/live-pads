@@ -30,6 +30,7 @@ export function LivePads() {
   const [tone, setTone] = usePersistentState("tone", 0);
   const [savedPackId, setSelectedPackId] = usePersistentState("pack", PACKS[0]?.id ?? "");
   const selectedPack = PACKS.find((pack) => pack.id === savedPackId) ?? PACKS[0];
+  const [updateReady, setUpdateReady] = useState(false);
 
   useEffect(() => engine.setFadeSeconds(fadeSeconds), [engine, fadeSeconds]);
   useEffect(() => engine.setVolume(faderToGain(volume)), [engine, volume]);
@@ -47,18 +48,35 @@ export function LivePads() {
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
-    if (navigator.serviceWorker.controller) {
-      navigator.serviceWorker.addEventListener("controllerchange", () =>
-        toast("A new version of Live Pads is ready.", {
-          duration: Infinity,
-          action: { label: "Reload", onClick: () => location.reload() },
-        }),
-      );
-    }
-    navigator.serviceWorker
-      .register(assetUrl("sw.js"), { scope: assetUrl("") })
-      .catch((error: unknown) => console.error("Service worker registration failed", error));
+
+    let hasPreviousVersion = navigator.serviceWorker.controller !== null;
+    const handleNewVersion = () => {
+      if (hasPreviousVersion) setUpdateReady(true);
+      hasPreviousVersion = true;
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", handleNewVersion);
+
+    const registration = navigator.serviceWorker.register(assetUrl("sw.js"), { scope: assetUrl("") });
+    registration.catch((error: unknown) => console.error("Service worker registration failed", error));
+
+    const checkForUpdate = () => {
+      if (document.visibilityState !== "visible") return;
+      registration
+        .then((current) => current.update())
+        .catch((error: unknown) => console.warn("Update check failed", error));
+    };
+    document.addEventListener("visibilitychange", checkForUpdate);
+
+    return () => {
+      navigator.serviceWorker.removeEventListener("controllerchange", handleNewVersion);
+      document.removeEventListener("visibilitychange", checkForUpdate);
+    };
   }, []);
+
+  const idle = snapshot.voices.length === 0 && snapshot.loadingPadId === null;
+  useEffect(() => {
+    if (updateReady && idle) location.reload();
+  }, [updateReady, idle]);
 
   const handlePadPress = (pad: Pad) => {
     engine.toggle(pad).catch((error: unknown) => {
@@ -73,7 +91,7 @@ export function LivePads() {
     .filter((packId): packId is string => packId !== undefined);
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[1400px] flex-col gap-3 px-[max(1rem,env(safe-area-inset-left))] pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:gap-4 lg:px-6 lg:py-5">
+    <main className="mx-auto flex min-h-dvh max-w-[1400px] flex-col gap-3 px-[max(1rem,env(safe-area-inset-left))] pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:gap-4 lg:px-6 lg:py-5">
       <AppHeader wakeLock={wakeLock} />
 
       <div className="flex flex-1 flex-col gap-3 sm:gap-4 lg:flex-row">
