@@ -19,8 +19,6 @@ export type EngineSnapshot = {
 
 type Graph = {
   context: AudioContext;
-  input: BiquadFilterNode;
-  lowpass: BiquadFilterNode;
   master: GainNode;
   analysers: AnalyserNode[];
 };
@@ -31,17 +29,13 @@ type ActiveVoice = {
 };
 
 const SILENCE_URL = assetUrl("silence.m4a");
-const LOWPASS_MIN_HZ = 350;
-const LOWPASS_MAX_HZ = 20000;
-const HIGHPASS_MIN_HZ = 20;
-const HIGHPASS_MAX_HZ = 1200;
 const PARAM_SMOOTHING_SECONDS = 0.03;
 const METER_FFT_SIZE = 2048;
 const STEREO = 2;
 
 /**
  * Audio engine of the app: plays one pad at a time with fades, crossfades between pads, and
- * runs the master section (tone filter, volume and level metering).
+ * runs the master section (volume and level metering).
  *
  * The audio context is created on the first play, because browsers only allow audio to start
  * from a user gesture.
@@ -53,7 +47,6 @@ export class PadEngine {
   private loadRequest = 0;
   private fadeSeconds = 6;
   private volume = 1;
-  private tone = 0;
   private listeners = new Set<() => void>();
   private snapshot: EngineSnapshot = { loadingPadId: null, voices: [], suspended: false };
 
@@ -93,7 +86,7 @@ export class PadEngine {
    * If another pad is requested while this one loads, this request is dropped.
    */
   async play(pad: Pad) {
-    const { context, input } = this.ensureGraph();
+    const { context, master } = this.ensureGraph();
     void context.resume();
 
     const request = ++this.loadRequest;
@@ -112,7 +105,7 @@ export class PadEngine {
     if (request !== this.loadRequest) return;
 
     this.fadeOutVoices();
-    const voice = new LoopVoice(context, buffer, input, this.fadeSeconds);
+    const voice = new LoopVoice(context, buffer, master, this.fadeSeconds);
     voice.start(this.fadeSeconds);
     const active: ActiveVoice = {
       voice,
@@ -154,17 +147,6 @@ export class PadEngine {
   }
 
   /**
-   * Sets the tone filter: -1 is the darkest, 0 leaves the sound untouched and 1 is the brightest.
-   */
-  setTone(tone: number) {
-    this.tone = tone;
-    if (!this.graph) return;
-    const now = this.graph.context.currentTime;
-    this.graph.lowpass.frequency.setTargetAtTime(lowpassFrequency(tone), now, PARAM_SMOOTHING_SECONDS);
-    this.graph.input.frequency.setTargetAtTime(highpassFrequency(tone), now, PARAM_SMOOTHING_SECONDS);
-  }
-
-  /**
    * Resumes audio that the system paused, such as after a phone call on iOS.
    */
   resume() {
@@ -182,8 +164,6 @@ export class PadEngine {
     enablePlaybackAudioSession(SILENCE_URL);
     const context = new AudioContext({ latencyHint: "playback" });
 
-    const input = new BiquadFilterNode(context, { type: "highpass", frequency: highpassFrequency(this.tone) });
-    const lowpass = new BiquadFilterNode(context, { type: "lowpass", frequency: lowpassFrequency(this.tone) });
     const master = new GainNode(context, {
       gain: this.volume,
       channelCount: STEREO,
@@ -197,11 +177,11 @@ export class PadEngine {
       return analyser;
     });
 
-    input.connect(lowpass).connect(master).connect(context.destination);
+    master.connect(context.destination);
     master.connect(splitter);
     context.onstatechange = () => this.emit();
 
-    this.graph = { context, input, lowpass, master, analysers };
+    this.graph = { context, master, analysers };
     return this.graph;
   }
 
@@ -241,12 +221,4 @@ async function loadBuffer(context: AudioContext, url: string): Promise<AudioBuff
   const response = cached ?? (await fetch(url));
   if (!response.ok) throw new Error(`Could not load the pad (HTTP ${response.status}).`);
   return context.decodeAudioData(await response.arrayBuffer());
-}
-
-function lowpassFrequency(tone: number): number {
-  return tone < 0 ? LOWPASS_MAX_HZ * (LOWPASS_MIN_HZ / LOWPASS_MAX_HZ) ** -tone : LOWPASS_MAX_HZ;
-}
-
-function highpassFrequency(tone: number): number {
-  return tone > 0 ? HIGHPASS_MIN_HZ * (HIGHPASS_MAX_HZ / HIGHPASS_MIN_HZ) ** tone : HIGHPASS_MIN_HZ;
 }

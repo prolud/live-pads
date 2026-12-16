@@ -27,14 +27,12 @@ export function LivePads() {
 
   const [fadeSeconds, setFadeSeconds] = usePersistentState("fade-seconds", DEFAULT_FADE_SECONDS);
   const [volume, setVolume] = usePersistentState("volume", DEFAULT_VOLUME);
-  const [tone, setTone] = usePersistentState("tone", 0);
   const [savedPackId, setSelectedPackId] = usePersistentState("pack", PACKS[0]?.id ?? "");
   const selectedPack = PACKS.find((pack) => pack.id === savedPackId) ?? PACKS[0];
   const [updateReady, setUpdateReady] = useState(false);
 
   useEffect(() => engine.setFadeSeconds(fadeSeconds), [engine, fadeSeconds]);
   useEffect(() => engine.setVolume(faderToGain(volume)), [engine, volume]);
-  useEffect(() => engine.setTone(tone), [engine, tone]);
 
   useEffect(() => {
     const resume = () => engine.resume();
@@ -121,8 +119,6 @@ export function LivePads() {
         <MixerPanel
           fadeSeconds={fadeSeconds}
           onFadeSecondsChange={setFadeSeconds}
-          tone={tone}
-          onToneChange={setTone}
           volume={volume}
           onVolumeChange={setVolume}
           getAnalysers={engine.getAnalysers}
