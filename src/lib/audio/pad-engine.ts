@@ -137,11 +137,11 @@ export class PadEngine {
   }
 
   /**
-   * Sets the time used for fade in, fade out and the loop crossfade.
+   * Sets the time used for fade in, fade out and the loop crossfade. The loop crossfade of a pad
+   * already playing keeps the time it started with.
    */
   setFadeSeconds(seconds: number) {
     this.fadeSeconds = seconds;
-    this.voices.forEach(({ voice }) => voice.setCrossfade(seconds));
   }
 
   /**

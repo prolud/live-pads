@@ -1,30 +1,20 @@
 import { fadeInCurve, fadeInLevel, fadeOutCurve } from "./fade-curves";
 
-const SCHEDULE_AHEAD_SECONDS = 300;
-const SCHEDULER_INTERVAL_MS = 1000;
 const START_DELAY_SECONDS = 0.05;
 const MAX_CROSSFADE_RATIO = 0.45;
 const DISPOSE_MARGIN_MS = 200;
 
-type Iteration = {
-  source: AudioBufferSourceNode;
-  gain: GainNode;
-  start: number;
-  fadeOutStart: number;
-  end: number;
-};
-
 /**
- * Plays one audio buffer in an endless loop without an audible seam: each pass of the file
- * fades out at its end while the next pass, started from the beginning, fades in on top of it.
+ * Plays one audio buffer in an endless loop without an audible seam.
  *
- * Passes are scheduled minutes in advance on the audio clock, so the loop keeps going even when
- * the browser slows down timers (for example, with the screen locked).
+ * The crossfade is baked into a copy of the audio: its last seconds are mixed with its first
+ * seconds, fading the end out while the start fades in. That copy then loops natively from the
+ * point right after the mixed-in start, so every repetition joins sample by sample, with no
+ * timers or automation involved, even with the screen locked.
  */
 export class LoopVoice {
   private readonly output: GainNode;
-  private iterations: Iteration[] = [];
-  private scheduler: number | undefined;
+  private readonly source: AudioBufferSourceNode;
   private fadeInStart = 0;
   private fadeInSeconds = 0;
   private stopping = false;
@@ -33,17 +23,23 @@ export class LoopVoice {
    * @param context Audio context that owns the nodes.
    * @param buffer Decoded audio of the pad.
    * @param destination Node the voice is connected to.
-   * @param crossfadeSeconds Length of the overlap between the end of a pass and the start of the next.
+   * @param crossfadeSeconds Length of the transition from the end of the audio back to its start.
    */
   constructor(
     private readonly context: AudioContext,
     readonly buffer: AudioBuffer,
     destination: AudioNode,
-    private crossfadeSeconds: number,
+    crossfadeSeconds: number,
   ) {
-    this.output = context.createGain();
-    this.output.gain.value = 0;
-    this.output.connect(destination);
+    const crossfadeLength = Math.round(Math.min(crossfadeSeconds, buffer.duration * MAX_CROSSFADE_RATIO) * buffer.sampleRate);
+    this.source = new AudioBufferSourceNode(context, {
+      buffer: createLoopBuffer(buffer, crossfadeLength),
+      loop: true,
+      loopStart: crossfadeLength / buffer.sampleRate,
+      loopEnd: buffer.length / buffer.sampleRate,
+    });
+    this.output = new GainNode(context, { gain: 0 });
+    this.source.connect(this.output).connect(destination);
   }
 
   /**
@@ -54,33 +50,16 @@ export class LoopVoice {
     this.fadeInStart = startTime;
     this.fadeInSeconds = fadeSeconds;
     this.output.gain.setValueCurveAtTime(fadeInCurve(), startTime, fadeSeconds);
-
-    this.iterations.push(this.createIteration(startTime, 0));
-    this.scheduleAhead();
-    this.scheduler = window.setInterval(() => this.scheduleAhead(), SCHEDULER_INTERVAL_MS);
+    this.source.start(startTime);
   }
 
   /**
-   * Changes the loop crossfade length. Passes already playing keep their timing; the new length
-   * applies from the next scheduled pass on.
-   */
-  setCrossfade(seconds: number) {
-    this.crossfadeSeconds = seconds;
-    const now = this.context.currentTime + START_DELAY_SECONDS;
-    const [started, pending] = partition(this.iterations, (iteration) => iteration.start <= now);
-    pending.forEach(release);
-    this.iterations = started;
-    this.scheduleAhead();
-  }
-
-  /**
-   * Fades the voice to silence over `fadeSeconds` and then releases all of its audio nodes.
+   * Fades the voice to silence over `fadeSeconds` and then releases its audio nodes.
    * @param onEnded Called once the voice has been released.
    */
   fadeOut(fadeSeconds: number, onEnded: () => void) {
     if (this.stopping) return;
     this.stopping = true;
-    window.clearInterval(this.scheduler);
 
     const now = this.context.currentTime;
     const level = fadeInLevel((now - this.fadeInStart) / this.fadeInSeconds);
@@ -88,50 +67,35 @@ export class LoopVoice {
     this.output.gain.setValueCurveAtTime(fadeOutCurve(level), now, fadeSeconds);
 
     window.setTimeout(() => {
-      this.iterations.forEach(release);
-      this.iterations = [];
+      this.source.stop();
+      this.source.disconnect();
       this.output.disconnect();
       onEnded();
     }, fadeSeconds * 1000 + DISPOSE_MARGIN_MS);
   }
+}
 
-  private scheduleAhead() {
-    const now = this.context.currentTime;
-    const [finished, active] = partition(this.iterations, (iteration) => iteration.end < now);
-    finished.forEach(release);
-    this.iterations = active;
+/**
+ * Copies the audio and replaces its last `crossfadeLength` samples with an equal-power mix of
+ * the original ending (fading out) and the original beginning (fading in).
+ */
+function createLoopBuffer(buffer: AudioBuffer, crossfadeLength: number): AudioBuffer {
+  const loop = new AudioBuffer({
+    numberOfChannels: buffer.numberOfChannels,
+    length: buffer.length,
+    sampleRate: buffer.sampleRate,
+  });
+  const crossfadeStart = buffer.length - crossfadeLength;
 
-    let last = this.iterations.at(-1);
-    while (last && last.fadeOutStart < now + SCHEDULE_AHEAD_SECONDS) {
-      last = this.createIteration(last.fadeOutStart, last.end - last.fadeOutStart);
-      this.iterations.push(last);
+  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+    const original = buffer.getChannelData(channel);
+    const looped = loop.getChannelData(channel);
+    looped.set(original);
+    for (let index = 0; index < crossfadeLength; index++) {
+      const progress = index / crossfadeLength;
+      looped[crossfadeStart + index] =
+        original[crossfadeStart + index] * fadeInLevel(1 - progress) + original[index] * fadeInLevel(progress);
     }
   }
-
-  private createIteration(start: number, fadeInSeconds: number): Iteration {
-    const duration = this.buffer.duration;
-    const crossfade = Math.min(this.crossfadeSeconds, duration * MAX_CROSSFADE_RATIO);
-    const end = start + duration;
-    const fadeOutStart = end - crossfade;
-
-    const source = this.context.createBufferSource();
-    source.buffer = this.buffer;
-    const gain = this.context.createGain();
-    if (fadeInSeconds > 0) gain.gain.setValueCurveAtTime(fadeInCurve(), start, fadeInSeconds);
-    gain.gain.setValueCurveAtTime(fadeOutCurve(), fadeOutStart, crossfade);
-
-    source.connect(gain).connect(this.output);
-    source.start(start);
-    return { source, gain, start, fadeOutStart, end };
-  }
-}
-
-function release(iteration: Iteration) {
-  iteration.source.stop();
-  iteration.source.disconnect();
-  iteration.gain.disconnect();
-}
-
-function partition<T>(items: T[], predicate: (item: T) => boolean): [T[], T[]] {
-  return [items.filter(predicate), items.filter((item) => !predicate(item))];
+  return loop;
 }
