@@ -1,5 +1,6 @@
 import { assetUrl, type Pad } from "@/lib/pads";
 import { enablePlaybackAudioSession } from "./audio-session";
+import type { FadeShape } from "./fade-curves";
 import { LoopVoice } from "./loop-voice";
 
 export type VoicePhase = "fading-in" | "playing" | "fading-out";
@@ -104,9 +105,11 @@ export class PadEngine {
     }
     if (request !== this.loadRequest) return;
 
-    this.fadeOutVoices();
+    const isSwitchingPads = this.voices.some(({ state }) => state.phase !== "fading-out");
+    const shape: FadeShape = isSwitchingPads ? "equal-power" : "linear";
+    this.fadeOutVoices(shape);
     const voice = new LoopVoice(context, buffer, master, this.fadeSeconds);
-    voice.start(this.fadeSeconds);
+    voice.start(this.fadeSeconds, shape);
     const active: ActiveVoice = {
       voice,
       state: { padId: pad.id, phase: "fading-in", fadeSeconds: this.fadeSeconds, phaseStartedAt: performance.now() },
@@ -125,7 +128,7 @@ export class PadEngine {
    */
   stop() {
     this.cancelLoading();
-    this.fadeOutVoices();
+    this.fadeOutVoices("linear");
     this.emit();
   }
 
@@ -195,11 +198,11 @@ export class PadEngine {
     this.emit();
   }
 
-  private fadeOutVoices() {
+  private fadeOutVoices(shape: FadeShape) {
     for (const active of this.voices) {
       if (active.state.phase === "fading-out") continue;
       active.state = { ...active.state, phase: "fading-out", fadeSeconds: this.fadeSeconds, phaseStartedAt: performance.now() };
-      active.voice.fadeOut(this.fadeSeconds, () => {
+      active.voice.fadeOut(this.fadeSeconds, shape, () => {
         this.voices = this.voices.filter((candidate) => candidate !== active);
         this.emit();
       });

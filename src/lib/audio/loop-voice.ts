@@ -1,4 +1,4 @@
-import { fadeInCurve, fadeInLevel, fadeOutCurve } from "./fade-curves";
+import { fadeInCurve, fadeInLevel, fadeOutCurve, type FadeShape } from "./fade-curves";
 
 const START_DELAY_SECONDS = 0.05;
 const MAX_CROSSFADE_RATIO = 0.45;
@@ -44,10 +44,11 @@ export class LoopVoice {
 
   /**
    * Starts the loop, raising the volume from silence to full level over `fadeSeconds`.
+   * @param shape Shape of the fade-in curve.
    */
-  start(fadeSeconds: number) {
+  start(fadeSeconds: number, shape: FadeShape) {
     const startTime = this.context.currentTime + START_DELAY_SECONDS;
-    this.fadeInGain.gain.setValueCurveAtTime(fadeInCurve(), startTime, fadeSeconds);
+    this.fadeInGain.gain.setValueCurveAtTime(fadeInCurve(shape), startTime, fadeSeconds);
     this.source.start(startTime);
   }
 
@@ -55,13 +56,14 @@ export class LoopVoice {
    * Fades the voice to silence over `fadeSeconds` and then releases its audio nodes.
    * The fade-out runs on its own gain node, so it can start while the fade-in is still running
    * without cancelling it, which some browsers do not allow.
+   * @param shape Shape of the fade-out curve.
    * @param onEnded Called once the voice has been released.
    */
-  fadeOut(fadeSeconds: number, onEnded: () => void) {
+  fadeOut(fadeSeconds: number, shape: FadeShape, onEnded: () => void) {
     if (this.stopping) return;
     this.stopping = true;
 
-    this.fadeOutGain.gain.setValueCurveAtTime(fadeOutCurve(), this.context.currentTime, fadeSeconds);
+    this.fadeOutGain.gain.setValueCurveAtTime(fadeOutCurve(shape), this.context.currentTime, fadeSeconds);
 
     window.setTimeout(() => {
       this.source.stop();
